@@ -1,0 +1,133 @@
+#include <FEHLCD.h>
+#include <FEHUtility.h>
+#include <FEHImages.h>
+
+int main() {
+    // draw 4 rectangles centered on the screen
+    int run;
+    run = 1;
+    
+    FEHImage background;
+    background.Open("galagaback.png");
+    background.Draw(0, 0);
+    FEHImage logo;
+    logo.Open("galagalogo2.png");
+    logo.Draw(0,0);
+
+    LCD.SetFontColor(LIME);
+    LCD.DrawRectangle(110, 80, 100, 30);
+    LCD.DrawRectangle(110, 115, 100, 30);
+    LCD.DrawRectangle(110, 150, 100, 30);
+    LCD.DrawRectangle(110, 185, 100, 30);
+    LCD.SetFontScale(.5);
+    LCD.WriteAt("Start", 120, 90);
+    LCD.WriteAt("Stats", 120, 125);
+    LCD.WriteAt("Instructions", 120, 160);
+    LCD.WriteAt("Credits", 120, 195);
+    
+    float x, y;
+
+while (run == 1)
+{
+    if (LCD.Touch(&x, &y))
+    {
+        // Start button
+        if (x >= 110 && x <= 210 &&
+            y >= 80  && y <= 110)
+        {
+            LCD.Clear();
+            FEHImage background;
+            background.Open("galagaback.png");
+            background.Draw(0, 0);
+            LCD.WriteAt("Play game here!", 100, 100);
+            //back button at top left corner
+            LCD.DrawRectangle(10, 10, 100, 30);
+            LCD.WriteAt("Back", 20, 20);
+        }
+
+        // Stats button
+        else if (x >= 110 && x <= 210 &&
+                 y >= 115 && y <= 145)
+        {
+            // Show stats
+            LCD.Clear();
+            FEHImage background;
+            background.Open("galagaback.png");
+            background.Draw(0, 0);
+            LCD.WriteAt("Leaderboard:", 100, 50);
+            LCD.WriteAt("1. Player1 - 1000", 100, 70);
+            LCD.WriteAt("2. Player2 - 800", 100, 90);
+            LCD.WriteAt("3. Player3 - 600", 100, 110);
+            //back button
+            LCD.DrawRectangle(10, 10, 100, 30);
+            LCD.WriteAt("Back", 20, 20);
+
+        }
+
+        // Instructions button
+        else if (x >= 110 && x <= 210 &&
+                 y >= 150 && y <= 180)
+        {
+            // Show instructions
+            LCD.Clear();
+            FEHImage background;
+            background.Open("galagaback.png");
+            background.Draw(0, 0);
+            LCD.WriteAt("Instructions:", 100, 60);
+            LCD.WriteAt("Use arrow keys to move", 100, 80);
+            LCD.WriteAt("Press spacebar to shoot", 100, 100);
+            //back button
+            LCD.DrawRectangle(10, 10, 100, 30);
+            LCD.WriteAt("Back", 20, 20);
+        }
+
+        // Credits button
+        else if (x >= 110 && x <= 210 &&
+                 y >= 185 && y <= 215)
+        {
+            // Show credits
+            LCD.Clear();
+            FEHImage background;
+            background.Open("galagaback.png");
+            background.Draw(0, 0);
+            LCD.WriteAt("Credits:", 100, 70);
+            LCD.WriteAt("Developer: Alex Trolian", 100, 90);
+            LCD.WriteAt("Developer: Makenna Tamru", 100, 110);
+            //back button
+            LCD.DrawRectangle(10, 10, 100, 30);
+            LCD.WriteAt("Back", 20, 20);
+        }
+        else if (x >= 10 && x <= 110 &&
+                 y >= 10 && y <= 40)
+        {
+            // Go back to main menu
+            LCD.Clear();
+            FEHImage background;
+            background.Open("galagaback.png");
+            background.Draw(0, 0);
+            FEHImage logo;
+            logo.Open("galagalogo2.png");
+            logo.Draw(0, 0);
+            LCD.SetFontColor(LIME);
+            LCD.DrawRectangle(110, 80, 100, 30);
+            LCD.DrawRectangle(110, 115, 100, 30);
+            LCD.DrawRectangle(110, 150, 100, 30);
+            LCD.DrawRectangle(110, 185, 100, 30);
+            LCD.SetFontScale(.5);
+            LCD.WriteAt("Start", 120, 90);
+            LCD.WriteAt("Stats", 120, 125);
+            LCD.WriteAt("Instructions", 120, 160);
+            LCD.WriteAt("Credits", 120, 195);
+        }
+        // Wait until finger/stylus is lifted
+        while (LCD.Touch(&x, &y));
+    }
+
+    Sleep(10);
+}
+
+
+    while (run == 1) {
+        Sleep(10);
+    }
+}
