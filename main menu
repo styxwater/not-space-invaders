@@ -242,8 +242,8 @@ while (run == 1)
 
                             LCD.SetFontColor(LIME);
                             LCD.SetFontScale(.5);
-                            LCD.WriteAt("Score:", 90, 40);
-                            LCD.WriteAt(score, 160, 40);
+                            LCD.WriteAt("Score:", 10, 40);
+                            LCD.WriteAt(score, 70, 40);
                             LCD.WriteAt("Lvl:", 240, 40);
                             LCD.WriteAt(level + 1, 285, 40);
 
@@ -256,11 +256,15 @@ while (run == 1)
                             dirty = false;
                         }
 
-                        // draw projectile
+                        // draw projectile one small rectangle that moves up the screen
                         if (projectileActive)
                         {
+                            LCD.SetFontColor(RED);
+                            for (int i = 0; i < 10; i++)
+                            {
+                                LCD.DrawPixel(projectileX, projectileY + i);
+                            }
                             LCD.SetFontColor(LIME);
-                            LCD.FillRectangle(projectileX - 1, projectileY - 10, 2, 10);
                         }
 
                         Sleep(10);
