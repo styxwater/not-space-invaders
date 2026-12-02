@@ -194,12 +194,79 @@ while (run == 1)
                     dirty = true;
                     // removes lives if enemies fall off the screen
                 }
-                
-                /* PROJECTILES CODE HERE
-                When shot hits enemy
-                    enemies[i].active = false
-                    score += ENEMY_POINTS[enemies[i].sprite];
-                should integrate with wave function */
+
+             // ship fires projectile when spacebar is pressed
+                if(Keyboard.isPressed(KEY_SPACE))
+                {
+                    // fires projectile from front of ship, a single rectangle that moves up the screen until it hits an enemy or goes off the screen
+                    int projectileX = playerX + SHIP_W / 2;
+                    int projectileY = SHIP_Y;
+                    bool projectileActive = true;
+                    
+                    while (projectileActive)
+                    {
+                        // move projectile up
+                        projectileY -= 10;
+                        // check for collision with enemies
+                        for (int i = 0; i < enemyCount; i++)
+                        {
+                            if (!enemies[i].active) continue;
+                            if (RectanglesOverlap(projectileX, projectileY, 2, 10,
+                                                  enemies[i].x, enemies[i].y,
+                                                  ENEMY_WIDTH[enemies[i].sprite],
+                                                  ENEMY_HEIGHT[enemies[i].sprite]))
+                            {
+                                // hit enemy
+                                enemies[i].active = false;
+                                score += ENEMY_POINTS[enemies[i].sprite];
+                                projectileActive = false;
+                                dirty = true;
+                                break;
+                            }
+                        }
+                        // check if projectile is off the screen
+                        if (projectileY < 0) projectileActive = false;
+
+                        // draw field with projectile
+                        if (dirty)
+                        {
+                            background.Draw(0, 0);
+
+                            for (int i = 0; i < enemyCount; i++)
+                            {
+                                if (!enemies[i].active) continue;
+                                enemyImg[enemies[i].sprite].Draw((int)enemies[i].x, (int)enemies[i].y);
+                            }
+
+                            ship.Draw(playerX, SHIP_Y);
+
+                            LCD.SetFontColor(LIME);
+                            LCD.SetFontScale(.5);
+                            LCD.WriteAt("Score:", 90, 40);
+                            LCD.WriteAt(score, 160, 40);
+                            LCD.WriteAt("Lvl:", 240, 40);
+                            LCD.WriteAt(level + 1, 285, 40);
+
+                            DrawLives(lives);
+
+                            // back button
+                            LCD.DrawRectangle(10, 10, 100, 30);
+                            LCD.WriteAt("Back", 20, 20);
+
+                            dirty = false;
+                        }
+
+                        // draw projectile
+                        if (projectileActive)
+                        {
+                            LCD.SetFontColor(LIME);
+                            LCD.FillRectangle(projectileX - 1, projectileY - 10, 2, 10);
+                        }
+
+                        Sleep(10);
+                    }
+
+                }
                 
                 if (!AnyEnemiesLeft(enemies, enemyCount))
                 {
@@ -223,6 +290,19 @@ while (run == 1)
                         playing = false;
                         break;
                     }
+                // ship move left and right using arrow keys
+                if (Keyboard.isPressed(KEY_LEFT))
+                {
+                    playerX -= 5;
+                    if (playerX < 0) playerX = 0;
+                    dirty = true;
+                }
+                if (Keyboard.isPressed(KEY_RIGHT))
+                {
+                    playerX += 5;
+                    if (playerX > SCREEN_W - SHIP_W) playerX = SCREEN_W - SHIP_W;
+                    dirty = true;
+                }
 
                 background.Draw(0, 0);
                 LCD.SetFontColor(LIME);
