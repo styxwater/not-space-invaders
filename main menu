@@ -274,14 +274,14 @@ while (run == 1)
                 
                 if (!AnyEnemiesLeft(enemies, enemyCount))
                 {
-                    lives + START_LIVES;
+                    lives = START_LIVES;
                     level++;
                     if (level>=NUM_WAVES)
                     {
                         background.Draw (0,0);
                         LCD.SetFontColor(LIME);
                         LCD.SetFontScale(.6);
-                        LCD.WriteAt("You win!", 110, 100);
+                        LCD.WriteAt("Game Over", 110, 100);
                         LCD.SetFontScale(.5);
                         LCD.WriteAt("Score:", 110, 130);
                         LCD.WriteAt(score, 170, 130);
