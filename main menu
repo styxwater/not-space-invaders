@@ -290,19 +290,7 @@ while (run == 1)
                         playing = false;
                         break;
                     }
-                // ship move left and right using arrow keys
-                if (Keyboard.isPressed(KEY_LEFT))
-                {
-                    playerX -= 5;
-                    if (playerX < 0) playerX = 0;
-                    dirty = true;
-                }
-                if (Keyboard.isPressed(KEY_RIGHT))
-                {
-                    playerX += 5;
-                    if (playerX > SCREEN_W - SHIP_W) playerX = SCREEN_W - SHIP_W;
-                    dirty = true;
-                }
+               
 
                 background.Draw(0, 0);
                 LCD.SetFontColor(LIME);
@@ -317,6 +305,21 @@ while (run == 1)
                 enemies    = SpawnWave(enemyCount, level);
                 nextDrop = TimeNow() + DROP_TIME;
                 dirty = true;
+                }
+
+                // ship move left and right using arrow keys
+                if (Keyboard.isPressed(KEY_LEFT))
+                {
+                    playerX -= 5;
+                    if (playerX < 0) playerX = 0;
+                    dirty = true;
+                }
+
+                if (Keyboard.isPressed(KEY_RIGHT))
+                {
+                    playerX += 5;
+                    if (playerX > SCREEN_W - SHIP_W) playerX = SCREEN_W - SHIP_W;
+                    dirty = true;
                 }
 
                 // back button
