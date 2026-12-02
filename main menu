@@ -67,8 +67,8 @@ Enemy* SpawnWave(int count, int level)
         if (enemies[i].x < 20) enemies[i].x = 20;
         if (enemies[i].x > 320 - w - 20) enemies[i].x = (float)(320 - w - 20);
 
-        // Start at top of screen
-        enemies[i].y = 0.0f;
+        // Start under score & level text
+        enemies[i].y = 55.0f;
     }
 
     return enemies;
@@ -203,6 +203,7 @@ while (run == 1)
                 
                 if (!AnyEnemiesLeft(enemies, enemyCount))
                 {
+                    lives + START_LIVES;
                     level++;
                     if (level>=NUM_WAVES)
                     {
@@ -262,8 +263,8 @@ while (run == 1)
 
                     LCD.SetFontColor(LIME);
                     LCD.SetFontScale(.5);
-                    LCD.WriteAt("Score:", 90, 40);
-                    LCD.WriteAt(score, 160, 40);
+                    LCD.WriteAt("Score:", 10, 40);
+                    LCD.WriteAt(score, 70, 40);
                     LCD.WriteAt("Lvl:", 240, 40);
                     LCD.WriteAt(level + 1, 285, 40);
 
