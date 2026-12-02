@@ -1,6 +1,123 @@
 #include <FEHLCD.h>
 #include <FEHUtility.h>
 #include <FEHImages.h>
+#include <FEHKeyboard.h>
+#include <stdlib.h>
+
+// help center ship (crop png)
+#define SHIP_W 29
+#define SHIP_H 30
+#define SHIP_Y (SCREEN_H - SHIP_H - 5)
+
+#define START_LIVES 3
+
+#define SCREEN_H 240
+#define SCREEN_W 320
+
+// enemies fall 5 pixels every second
+
+#define DROP_PIXELS 5.0f
+#define DROP_TIME 1.0f
+
+#define ENEMY_COUNT 3
+// blue, red, boss
+const int ENEMY_WIDTH[ENEMY_COUNT] = {27, 27, 26};
+const int ENEMY_HEIGHT[ENEMY_COUNT] = {22, 22, 28};
+const int ENEMY_POINTS[ENEMY_COUNT] = {100, 150, 300};
+
+// enemies per level
+const int NUM_WAVES = 3;
+const int LEVEL_COUNT[NUM_WAVES] = {5, 10, 15};
+
+struct Enemy {
+    float x;
+    float y;
+    // 0 = blue, 1 = red, 2 = boss
+    int sprite;
+    bool active;
+};
+
+// Help determine boss chances
+int RandomRange(int lo, int hi)
+{
+    if (hi <= lo) return lo;
+    return lo + (rand() % (hi - lo + 1));
+}
+
+// Bosses get more common
+int PickEnemySprite(int level)
+{
+    int bossChance = 5 + level * 12;
+    if (RandomRange(1, 100) <= bossChance) return 2;
+    return RandomRange(0, 1);
+}
+Enemy* SpawnWave(int count, int level)
+{
+    Enemy *enemies = new Enemy[count];
+
+    for (int i = 0; i < count; i++)
+    {
+        enemies[i].active = true;
+        enemies[i].sprite = PickEnemySprite(level);
+
+        int w = ENEMY_WIDTH[enemies[i].sprite];
+
+        // Spread randomly across screen horizontally
+        enemies[i].x = (float)(20 + (i % 5) * 60 + RandomRange(-8, 8));
+        if (enemies[i].x < 20) enemies[i].x = 20;
+        if (enemies[i].x > 320 - w - 20) enemies[i].x = (float)(320 - w - 20);
+
+        // Start at top of screen
+        enemies[i].y = 0.0f;
+    }
+
+    return enemies;
+}
+// Enemies fall 5 pixels
+int DropEnemies(Enemy enemies[], int count)
+{
+    int missed = 0;
+    for (int i = 0; i < count; i++)
+    {
+        if (!enemies[i].active) continue;
+
+        enemies[i].y += DROP_PIXELS;
+
+        // remove if off screen
+        if (enemies[i].y + ENEMY_HEIGHT[enemies[i].sprite] >= SCREEN_H)
+        {
+            enemies[i].active = false;     
+            missed++;
+        }
+    }
+    return missed;
+}
+
+bool AnyEnemiesLeft(Enemy enemies[], int count)
+{
+    for (int i = 0; i < count; i++)
+    {
+        if (enemies[i].active) return true;
+    }
+    return false;
+}
+
+bool RectanglesOverlap(float x1, float y1, float w1, float h1,
+                       float x2, float y2, float w2, float h2)
+{
+    return x1 < x2 + w2 && x1 + w1 > x2 &&
+           y1 < y2 + h2 && y1 + h1 > y2;
+}
+
+// Lives counter
+void DrawLives(int lives)
+{
+    LCD.SetFontColor(LIME);
+    LCD.SetFontScale(.5);
+    LCD.WriteAt("Lives:", 5, 224);
+    LCD.WriteAt(lives, 62, 224);
+}
+
 
 int main() {
     // draw 4 rectangles centered on the screen
@@ -43,7 +160,143 @@ while (run == 1)
             //back button at top left corner
             LCD.DrawRectangle(10, 10, 100, 30);
             LCD.WriteAt("Back", 20, 20);
+
+            // Load sprites
+            FEHImage ship;
+            ship.Open("shipcrop.png");
+            FEHImage enemyImg[ENEMY_COUNT];
+            enemyImg[0].Open("blueguycrop.png");
+            enemyImg[1].Open("redcrop.png");
+            enemyImg[2].Open("bosscrop.png");
+
+            // ship + lives, starts centered, 3 lives
+            int playerX = (SCREEN_W-SHIP_W) / 2;     
+            int lives = START_LIVES;            
+            int score = 0;
+
+            // waves
+            int level = 0;
+            int enemyCount = LEVEL_COUNT[level];
+            Enemy *enemies = SpawnWave(enemyCount, level);
+
+            bool playing = true;
+            bool dirty = true;
+            float nextDrop = TimeNow() + DROP_TIME;
+
+            while (playing)
+            {
+                // drop enemies every 5 seconds
+                if (TimeNow()>=nextDrop)
+                {
+                    int missed = DropEnemies(enemies, enemyCount);
+                    lives -= missed;
+                    nextDrop += DROP_TIME;
+                    dirty = true;
+                    // removes lives if enemies fall off the screen
+                }
+                
+                /* PROJECTILES CODE HERE
+                When shot hits enemy
+                    enemies[i].active = false
+                    score += ENEMY_POINTS[enemies[i].sprite];
+                should integrate with wave function */
+                
+                if (!AnyEnemiesLeft(enemies, enemyCount))
+                {
+                    level++;
+                    if (level>=NUM_WAVES)
+                    {
+                        background.Draw (0,0);
+                        LCD.SetFontColor(LIME);
+                        LCD.SetFontScale(.6);
+                        LCD.WriteAt("You win!", 110, 100);
+                        LCD.SetFontScale(.5);
+                        LCD.WriteAt("Score:", 110, 130);
+                        LCD.WriteAt(score, 170, 130);
+                        LCD.WriteAt("Tap to return", 95, 165);
+
+                        float wx, wy;
+                        while (!LCD.Touch(&wx, &wy)) Sleep(10);
+                        while (LCD.Touch(&wx, &wy)) Sleep(10);
+
+                        playing = false;
+                        break;
+                    }
+
+                background.Draw(0, 0);
+                LCD.SetFontColor(LIME);
+                LCD.SetFontScale(.7);
+                LCD.WriteAt("Level ", 120, 100);
+                LCD.WriteAt(level + 1, 195, 100);
+                LCD.SetFontScale(.5);
+                Sleep(1200);
+
+                delete[] enemies;
+                enemyCount = LEVEL_COUNT[level];
+                enemies    = SpawnWave(enemyCount, level);
+                nextDrop = TimeNow() + DROP_TIME;
+                dirty = true;
+                }
+
+                // back button
+                float tx, ty;
+                if (LCD.Touch(&tx, &ty))
+                {
+                    if (tx >= 10 && tx <= 110 && ty >= 10 && ty <= 40)
+                    {
+                        playing = false;
+                    }
+                }
+                // draw field
+                if (dirty)
+                {
+                    background.Draw(0, 0);
+
+                    for (int i = 0; i < enemyCount; i++)
+                    {
+                        if (!enemies[i].active) continue;
+                        enemyImg[enemies[i].sprite].Draw((int)enemies[i].x, (int)enemies[i].y);
+                    }
+
+                    ship.Draw(playerX, SHIP_Y);
+
+                    LCD.SetFontColor(LIME);
+                    LCD.SetFontScale(.5);
+                    LCD.WriteAt("Score:", 90, 40);
+                    LCD.WriteAt(score, 160, 40);
+                    LCD.WriteAt("Lvl:", 240, 40);
+                    LCD.WriteAt(level + 1, 285, 40);
+
+                    DrawLives(lives);
+
+                    // back button
+                    LCD.DrawRectangle(10, 10, 100, 30);
+                    LCD.WriteAt("Back", 20, 20);
+
+                    dirty = false;
+                }
+
+                Sleep(10);
+            }
+
+            delete[] enemies;
+
+            // Redraw menu when exiting
+            LCD.Clear();
+            background.Draw(0, 0);
+            logo.Draw(0, 0);
+            LCD.SetFontColor(LIME);
+            LCD.DrawRectangle(110, 80, 100, 30);
+            LCD.DrawRectangle(110, 115, 100, 30);
+            LCD.DrawRectangle(110, 150, 100, 30);
+            LCD.DrawRectangle(110, 185, 100, 30);
+            LCD.SetFontScale(.5);
+            LCD.WriteAt("Start", 120, 90);
+            LCD.WriteAt("Stats", 120, 125);
+            LCD.WriteAt("Instructions", 120, 160);
+            LCD.WriteAt("Credits", 120, 195);
         }
+
 
         // Stats button
         else if (x >= 110 && x <= 210 &&
@@ -125,8 +378,6 @@ while (run == 1)
 
     Sleep(10);
 }
-
-
     while (run == 1) {
         Sleep(10);
     }
