@@ -162,7 +162,7 @@ while (run == 1)
             ship.Open("shipart.png");
             FEHImage enemyImg[ENEMY_COUNT];
             enemyImg[0].Open("blueart.png");
-            enemyImg[1].Open("redcart.png");
+            enemyImg[1].Open("redart.png");
             enemyImg[2].Open("bossart.png");
 
             // ship + lives, starts centered, 3 lives
