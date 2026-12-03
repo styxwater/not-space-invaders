@@ -482,7 +482,3 @@ while (run == 1)
     Sleep(10);
 }
 }
-    while (run == 1) {
-        Sleep(10);
-    }
-}
