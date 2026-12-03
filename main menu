@@ -4,7 +4,7 @@
 #include <FEHKeyboard.h>
 #include <stdlib.h>
 
-// help center ship (crop png)
+// dimensions used for spaced
 #define SHIP_W 29
 #define SHIP_H 30
 #define SHIP_Y (SCREEN_H - SHIP_H - 5)
@@ -159,11 +159,11 @@ while (run == 1)
 
             // Load sprites
             FEHImage ship;
-            ship.Open("shipcrop.png");
+            ship.Open("shipart.png");
             FEHImage enemyImg[ENEMY_COUNT];
-            enemyImg[0].Open("blueguycrop.png");
-            enemyImg[1].Open("redcrop.png");
-            enemyImg[2].Open("bosscrop.png");
+            enemyImg[0].Open("blueart.png");
+            enemyImg[1].Open("redcart.png");
+            enemyImg[2].Open("bossart.png");
 
             // ship + lives, starts centered, 3 lives
             int playerX = (SCREEN_W-SHIP_W) / 2;     
