@@ -25,10 +25,6 @@ const int ENEMY_WIDTH[ENEMY_COUNT] = {27, 27, 26};
 const int ENEMY_HEIGHT[ENEMY_COUNT] = {22, 22, 28};
 const int ENEMY_POINTS[ENEMY_COUNT] = {100, 150, 300};
 
-// enemies per level
-const int NUM_WAVES = 3;
-const int LEVEL_COUNT[NUM_WAVES] = {5, 10, 15};
-
 struct Enemy {
     float x;
     float y;
@@ -176,7 +172,7 @@ while (run == 1)
 
             // waves
             int level = 0;
-            int enemyCount = LEVEL_COUNT[level];
+            int enemyCount = 5 + level * 5;
             Enemy *enemies = SpawnWave(enemyCount, level);
 
             bool playing = true;
@@ -186,14 +182,36 @@ while (run == 1)
             while (playing)
             {
                 // drop enemies every 5 seconds
-                if (TimeNow()>=nextDrop)
+                if (TimeNow() >= nextDrop)
+            {
+                int missed = DropEnemies(enemies, enemyCount);
+                lives -= missed;
+                nextDrop += DROP_TIME;
+                dirty = true;
+
+                // Check if the player has lost all lives
+                if (lives <= 0)
                 {
-                    int missed = DropEnemies(enemies, enemyCount);
-                    lives -= missed;
-                    nextDrop += DROP_TIME;
-                    dirty = true;
-                    // removes lives if enemies fall off the screen
+                    background.Draw(0, 0);
+
+                    LCD.SetFontColor(LIME);
+                    LCD.SetFontScale(.6);
+                    LCD.WriteAt("Game Over", 110, 100);
+
+                    LCD.SetFontScale(.5);
+                    LCD.WriteAt("Score:", 110, 130);
+                    LCD.WriteAt(score, 170, 130);
+                    LCD.WriteAt("Tap to return", 110, 165);
+
+                    float wx, wy;
+
+                    while (!LCD.Touch(&wx, &wy)) Sleep(10);
+                    while (LCD.Touch(&wx, &wy)) Sleep(10);
+
+                    playing = false;
+                    break;
                 }
+            }
 
              // ship fires projectile when spacebar is pressed
                 if(Keyboard.isPressed(KEY_SPACE))
@@ -272,44 +290,41 @@ while (run == 1)
 
                 }
                 
-                if (!AnyEnemiesLeft(enemies, enemyCount))
-                {
-                    lives = START_LIVES;
-                    level++;
-                    if (level>=NUM_WAVES)
-                    {
-                        background.Draw (0,0);
-                        LCD.SetFontColor(LIME);
-                        LCD.SetFontScale(.6);
-                        LCD.WriteAt("Game Over", 110, 100);
-                        LCD.SetFontScale(.5);
-                        LCD.WriteAt("Score:", 110, 130);
-                        LCD.WriteAt(score, 170, 130);
-                        LCD.WriteAt("Tap to return", 95, 165);
+            // Check if all enemies have been defeated
+            if (!AnyEnemiesLeft(enemies, enemyCount))
+            {
+                // Advance to the next level
+                level++;
 
-                        float wx, wy;
-                        while (!LCD.Touch(&wx, &wy)) Sleep(10);
-                        while (LCD.Touch(&wx, &wy)) Sleep(10);
+                // Reset lives for the new level
+                lives = START_LIVES;
 
-                        playing = false;
-                        break;
-                    }
-               
-
+                // Display next level
                 background.Draw(0, 0);
+
                 LCD.SetFontColor(LIME);
                 LCD.SetFontScale(.7);
                 LCD.WriteAt("Level ", 120, 100);
                 LCD.WriteAt(level + 1, 195, 100);
+
                 LCD.SetFontScale(.5);
                 Sleep(1200);
 
+                // Delete previous enemies
                 delete[] enemies;
-                enemyCount = LEVEL_COUNT[level];
-                enemies    = SpawnWave(enemyCount, level);
+
+                // Increase enemy count by 5 each level
+                enemyCount = 5 + level * 5;
+
+                // Spawn the next wave
+                enemies = SpawnWave(enemyCount, level);
+
+                // Reset enemy drop timer
                 nextDrop = TimeNow() + DROP_TIME;
+
                 dirty = true;
-                }
+            }
+               
 
                 // ship move left and right using arrow keys
                 if (Keyboard.isPressed(KEY_LEFT))
@@ -465,6 +480,7 @@ while (run == 1)
     }
 
     Sleep(10);
+}
 }
     while (run == 1) {
         Sleep(10);
