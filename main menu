@@ -43,32 +43,67 @@ int RandomRange(int lo, int hi)
 // Bosses get more common
 int PickEnemySprite(int level)
 {
-    int bossChance = 5 + level * 12;
+    int bossChance = 5 + level * 5;
+    if (bossChance > 50) {bossChance = 50;}
     if (RandomRange(1, 100) <= bossChance) return 2;
     return RandomRange(0, 1);
 }
+
+
 Enemy* SpawnWave(int count, int level)
 {
     Enemy *enemies = new Enemy[count];
 
+    // Determine number of columns based on level
+    int columns = 5 + (level / 2);
+    if (columns > 10) { columns = 10; }
+
+    // Calculate horizontal spacing using screen width
+    float spacing = (SCREEN_W - 40.0f) / columns;
+
+    // Track which positions are occupied
+    int rowCount = (count + columns - 1) / columns;
+
+    bool **occupied = new bool*[rowCount];
+
+    for (int r = 0; r < rowCount; r++)
+    {
+        occupied[r] = new bool[columns];
+        for (int c = 0; c < columns; c++){occupied[r][c] = false;}
+    }
+
+    // Randomly assign enemies to columns
     for (int i = 0; i < count; i++)
     {
-        enemies[i].active = true;
+        // Initialize enemy properties
         enemies[i].sprite = PickEnemySprite(level);
+        enemies[i].active = true;
 
-        int w = ENEMY_WIDTH[enemies[i].sprite];
+        int row = i / columns;
+        int column;
 
-        // Spread randomly across screen horizontally
-        enemies[i].x = (float)(20 + (i % 5) * 60 + RandomRange(-8, 8));
-        if (enemies[i].x < 20) enemies[i].x = 20;
-        if (enemies[i].x > 320 - w - 20) enemies[i].x = (float)(320 - w - 20);
+        // Find unoccupied position in row
+        do
+        {
+            column = RandomRange(0, columns - 1);
+        } while (occupied[row][column]);
 
-        // Start under score & level text
-        enemies[i].y = 55.0f;
+        occupied[row][column] = true;
+
+        // Position enemy
+        enemies[i].x = (float)(20 + column * spacing);
+        enemies[i].y = 55.0f + row * 35.0f;
     }
+
+    // Free temporary position tracking arrays
+    for (int r = 0; r < rowCount; r++) {delete[] occupied[r];}
+
+    delete[] occupied;
 
     return enemies;
 }
+
+
 // Enemies fall 5 pixels
 int DropEnemies(Enemy enemies[], int count)
 {
@@ -120,6 +155,11 @@ int main() {
     int run;
     run = 1;
     
+    // score and levels to save for stats
+    int highScore = 0;
+    int highestLevel = 0;
+    int gamesPlayed = 0;
+
     FEHImage background;
     background.Open("galagaback.png");
     background.Draw(0, 0);
@@ -167,12 +207,15 @@ while (run == 1)
 
             // ship + lives, starts centered, 3 lives
             int playerX = (SCREEN_W-SHIP_W) / 2;     
-            int lives = START_LIVES;            
-            int score = 0;
+            int lives = START_LIVES;  
+            int score = 0;          
+
+            // increment games played when loading new game
+            gamesPlayed++;
 
             // waves
             int level = 0;
-            int enemyCount = 5 + level * 5;
+            int enemyCount = 3 + level * 3;
             Enemy *enemies = SpawnWave(enemyCount, level);
 
             bool playing = true;
@@ -313,8 +356,8 @@ while (run == 1)
                 // Delete previous enemies
                 delete[] enemies;
 
-                // Increase enemy count by 5 each level
-                enemyCount = 5 + level * 5;
+                // Increase enemy count by 3 each level
+                enemyCount = 3 + level * 3;
 
                 // Spawn the next wave
                 enemies = SpawnWave(enemyCount, level);
@@ -382,6 +425,10 @@ while (run == 1)
                 Sleep(10);
             }
 
+            // Update saved statistics when the game ends
+            if (score > highScore) {highScore = score;}
+            if (level + 1 > highestLevel) {highestLevel = level + 1;}
+        
             delete[] enemies;
 
             // Redraw menu when exiting
@@ -410,10 +457,14 @@ while (run == 1)
             FEHImage background;
             background.Open("galagaback.png");
             background.Draw(0, 0);
-            LCD.WriteAt("Leaderboard:", 100, 50);
-            LCD.WriteAt("1. Player1 - 1000", 100, 70);
-            LCD.WriteAt("2. Player2 - 800", 100, 90);
-            LCD.WriteAt("3. Player3 - 600", 100, 110);
+            LCD.WriteAt("Stats:", 100, 50);
+            LCD.WriteAt("High Score", 100, 70);
+            LCD.WriteAt(highScore, 200, 70);
+            LCD.WriteAt("Highest Level", 100, 90);
+            LCD.WriteAt(highestLevel, 200, 90);
+            LCD.WriteAt("Games Played", 100, 110);
+            LCD.WriteAt(gamesPlayed, 200, 110);
+
             //back button
             LCD.DrawRectangle(10, 10, 100, 30);
             LCD.WriteAt("Back", 20, 20);
@@ -475,6 +526,7 @@ while (run == 1)
             LCD.WriteAt("Instructions", 120, 160);
             LCD.WriteAt("Credits", 120, 195);
         }
+        
         // Wait until finger/stylus is lifted
         while (LCD.Touch(&x, &y));
     }
