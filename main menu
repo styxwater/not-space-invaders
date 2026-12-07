@@ -1,30 +1,34 @@
+// Libraries included to use FEH functions throughout the program
 #include <FEHLCD.h>
 #include <FEHUtility.h>
 #include <FEHImages.h>
 #include <FEHKeyboard.h>
 #include <stdlib.h>
 
-// dimensions used for spaced
+/* Makenna Tamru
+dimensions used for spacing and positioning objects on the screen */
 #define SHIP_W 29
 #define SHIP_H 30
 #define SHIP_Y (SCREEN_H - SHIP_H - 5)
-
-#define START_LIVES 3
-
 #define SCREEN_H 240
 #define SCREEN_W 320
 
-// enemies fall 5 pixels every second
+// starting lives for the player after each level resets
+#define START_LIVES 3
 
+// variables for enemy movement
 #define DROP_PIXELS 5.0f
 #define DROP_TIME 1.0f
 
+// Enemy properties
 #define ENEMY_COUNT 3
 // blue, red, boss
 const int ENEMY_WIDTH[ENEMY_COUNT] = {27, 27, 26};
 const int ENEMY_HEIGHT[ENEMY_COUNT] = {22, 22, 28};
 const int ENEMY_POINTS[ENEMY_COUNT] = {100, 150, 300};
 
+
+// Enemy structure to hold properties of each enemy
 struct Enemy {
     float x;
     float y;
@@ -33,14 +37,14 @@ struct Enemy {
     bool active;
 };
 
-// Help determine boss chances
+// Generator to return a random integer to calculate chances of boss spawn
 int RandomRange(int lo, int hi)
 {
     if (hi <= lo) return lo;
     return lo + (rand() % (hi - lo + 1));
 }
 
-// Bosses get more common
+// Code to make bosses more common as players reach higher levels
 int PickEnemySprite(int level)
 {
     int bossChance = 5 + level * 5;
@@ -49,30 +53,28 @@ int PickEnemySprite(int level)
     return RandomRange(0, 1);
 }
 
-
+// Function to spawn a wave of enemies based on the current level
 Enemy* SpawnWave(int count, int level)
 {
     Enemy *enemies = new Enemy[count];
 
-    // Determine number of columns based on level
+    // Determine number of columns based on level maxing out at 10 columns
     int columns = 5 + (level / 2);
     if (columns > 10) { columns = 10; }
 
-    // Calculate horizontal spacing using screen width
+    // Calculate horizontal spacing of enemies using screen width
     float spacing = (SCREEN_W - 40.0f) / columns;
 
-    // Track which positions are occupied
+    // Track which column positions are occupied to prevent overlapping enemies
     int rowCount = (count + columns - 1) / columns;
-
     bool **occupied = new bool*[rowCount];
-
     for (int r = 0; r < rowCount; r++)
     {
         occupied[r] = new bool[columns];
         for (int c = 0; c < columns; c++){occupied[r][c] = false;}
     }
 
-    // Randomly assign enemies to columns
+    // Randomly assign enemies to columns without overlapping
     for (int i = 0; i < count; i++)
     {
         // Initialize enemy properties
@@ -90,7 +92,7 @@ Enemy* SpawnWave(int count, int level)
 
         occupied[row][column] = true;
 
-        // Position enemy
+        // Position enemies based on calculated spacing and row/column
         enemies[i].x = (float)(20 + column * spacing);
         enemies[i].y = 55.0f + row * 35.0f;
     }
@@ -104,7 +106,7 @@ Enemy* SpawnWave(int count, int level)
 }
 
 
-// Enemies fall 5 pixels
+// Gravity Coding: Enemies fall 5 pixels every 1 second
 int DropEnemies(Enemy enemies[], int count)
 {
     int missed = 0;
@@ -114,7 +116,7 @@ int DropEnemies(Enemy enemies[], int count)
 
         enemies[i].y += DROP_PIXELS;
 
-        // remove if off screen
+        // remove if off screen, return counter to track lost lives for player
         if (enemies[i].y + ENEMY_HEIGHT[enemies[i].sprite] >= SCREEN_H)
         {
             enemies[i].active = false;     
@@ -124,6 +126,7 @@ int DropEnemies(Enemy enemies[], int count)
     return missed;
 }
 
+// Function to check if any enemies are still active on the screen
 bool AnyEnemiesLeft(Enemy enemies[], int count)
 {
     for (int i = 0; i < count; i++)
@@ -133,6 +136,7 @@ bool AnyEnemiesLeft(Enemy enemies[], int count)
     return false;
 }
 
+// Function to check if two rectangles overlap, used for collision detection
 bool RectanglesOverlap(float x1, float y1, float w1, float h1,
                        float x2, float y2, float w2, float h2)
 {
@@ -140,7 +144,7 @@ bool RectanglesOverlap(float x1, float y1, float w1, float h1,
            y1 < y2 + h2 && y1 + h1 > y2;
 }
 
-// Lives counter
+// Lives display function to show remaining lives on the screen
 void DrawLives(int lives)
 {
     LCD.SetFontColor(LIME);
@@ -149,19 +153,20 @@ void DrawLives(int lives)
     LCD.WriteAt(lives, 62, 224);
 }
 
-
+// Main function to run the game, handle menu navigation, and manage game state
 int main() {
-    // draw 4 rectangles centered on the screen
     int run;
     run = 1;
     
-    // score and levels to save for stats
+    // Initialize score and levels to save for stats
     int highScore = 0;
     int highestLevel = 0;
     int gamesPlayed = 0;
 
+/* Alex Trolian 
+draw 4 rectangles on screen to create main menu functions */
     FEHImage background;
-    background.Open("galagaback.png");
+    background.Open("galagabackart.png");
     background.Draw(0, 0);
     FEHImage logo;
     logo.Open("galagalogo2.png");
@@ -184,20 +189,20 @@ while (run == 1)
 {
     if (LCD.Touch(&x, &y))
     {
-        // Start button
+        // Go to play page when Start button is pressed
         if (x >= 110 && x <= 210 &&
             y >= 80  && y <= 110)
         {
             LCD.Clear();
             FEHImage background;
-            background.Open("galagaback.png");
+            background.Open("galagabackart.png");
             background.Draw(0, 0);
-            LCD.WriteAt("Play game here!", 100, 100);
             //back button at top left corner
             LCD.DrawRectangle(10, 10, 100, 30);
             LCD.WriteAt("Back", 20, 20);
 
-            // Load sprites
+            /*Makenna Tamru 
+            Load enemy sprites based on the defined enemy count and their respective images */
             FEHImage ship;
             ship.Open("shipart.png");
             FEHImage enemyImg[ENEMY_COUNT];
@@ -205,19 +210,20 @@ while (run == 1)
             enemyImg[1].Open("redart.png");
             enemyImg[2].Open("bossart.png");
 
-            // ship + lives, starts centered, 3 lives
+            // ship + lives initialized, ship starts centered at bottom of screen, 3 lives
             int playerX = (SCREEN_W-SHIP_W) / 2;     
             int lives = START_LIVES;  
             int score = 0;          
 
-            // increment games played when loading new game
+            // increment number of games played when clicking start on new game
             gamesPlayed++;
 
-            // waves
+            // initialize level and spawn first wave of enemies based on level, starting with 3 enemies
             int level = 0;
             int enemyCount = 3 + level * 3;
             Enemy *enemies = SpawnWave(enemyCount, level);
-
+            
+            // Main game loop, continues until player loses all lives or presses back button
             bool playing = true;
             bool dirty = true;
             float nextDrop = TimeNow() + DROP_TIME;
@@ -232,7 +238,7 @@ while (run == 1)
                 nextDrop += DROP_TIME;
                 dirty = true;
 
-                // Check if the player has lost all lives
+                // Check if the player has lost all lives and end the game if so, displaying a game over screen and waiting for user input to return to the main menu
                 if (lives <= 0)
                 {
                     background.Draw(0, 0);
@@ -256,7 +262,8 @@ while (run == 1)
                 }
             }
 
-             // ship fires projectile when spacebar is pressed
+             /* Alex Trolian
+             ship fires projectile when spacebar is pressed */
                 if(Keyboard.isPressed(KEY_SPACE))
                 {
                     // fires projectile from front of ship, a single rectangle that moves up the screen until it hits an enemy or goes off the screen
@@ -277,7 +284,7 @@ while (run == 1)
                                                   ENEMY_WIDTH[enemies[i].sprite],
                                                   ENEMY_HEIGHT[enemies[i].sprite]))
                             {
-                                // hit enemy
+                                // if collision detected, deactivate enemy, increase score, and deactivate projectile
                                 enemies[i].active = false;
                                 score += ENEMY_POINTS[enemies[i].sprite];
                                 projectileActive = false;
@@ -333,7 +340,8 @@ while (run == 1)
 
                 }
                 
-            // Check if all enemies have been defeated
+            /* Makenna Tamru
+            Check if all enemies have been defeated and advance to the next level if so */
             if (!AnyEnemiesLeft(enemies, enemyCount))
             {
                 // Advance to the next level
@@ -369,7 +377,8 @@ while (run == 1)
             }
                
 
-                // ship move left and right using arrow keys
+                /* Alex Trolian
+                ship move left and right using arrow keys */
                 if (Keyboard.isPressed(KEY_LEFT))
                 {
                     playerX -= 5;
@@ -425,7 +434,8 @@ while (run == 1)
                 Sleep(10);
             }
 
-            // Update saved statistics when the game ends
+            /* Makenna Tamru
+            Update saved statistics when the game ends */
             if (score > highScore) {highScore = score;}
             if (level + 1 > highestLevel) {highestLevel = level + 1;}
         
@@ -448,16 +458,18 @@ while (run == 1)
         }
 
 
-        // Stats button
+        /* Alex Trolian
+        Stats button */
         else if (x >= 110 && x <= 210 &&
                  y >= 115 && y <= 145)
         {
-            // Show stats
+            // Show statistics
             LCD.Clear();
             FEHImage background;
-            background.Open("galagaback.png");
+            background.Open("galagabackart.png");
             background.Draw(0, 0);
             LCD.WriteAt("Stats:", 100, 50);
+            // Makenna Tamru: display stats using saved variables created earlier
             LCD.WriteAt("High Score", 100, 70);
             LCD.WriteAt(highScore, 200, 70);
             LCD.WriteAt("Highest Level", 100, 90);
@@ -465,7 +477,7 @@ while (run == 1)
             LCD.WriteAt("Games Played", 100, 110);
             LCD.WriteAt(gamesPlayed, 200, 110);
 
-            //back button
+            // back button
             LCD.DrawRectangle(10, 10, 100, 30);
             LCD.WriteAt("Back", 20, 20);
 
@@ -478,12 +490,12 @@ while (run == 1)
             // Show instructions
             LCD.Clear();
             FEHImage background;
-            background.Open("galagaback.png");
+            background.Open("galagabackart.png");
             background.Draw(0, 0);
             LCD.WriteAt("Instructions:", 100, 60);
             LCD.WriteAt("Use arrow keys to move", 100, 80);
             LCD.WriteAt("Press spacebar to shoot", 100, 100);
-            //back button
+            // back button
             LCD.DrawRectangle(10, 10, 100, 30);
             LCD.WriteAt("Back", 20, 20);
         }
@@ -495,12 +507,12 @@ while (run == 1)
             // Show credits
             LCD.Clear();
             FEHImage background;
-            background.Open("galagaback.png");
+            background.Open("galagabackart.png");
             background.Draw(0, 0);
             LCD.WriteAt("Credits:", 100, 70);
             LCD.WriteAt("Developer: Alex Trolian", 100, 90);
             LCD.WriteAt("Developer: Makenna Tamru", 100, 110);
-            //back button
+            // back button
             LCD.DrawRectangle(10, 10, 100, 30);
             LCD.WriteAt("Back", 20, 20);
         }
@@ -510,7 +522,7 @@ while (run == 1)
             // Go back to main menu
             LCD.Clear();
             FEHImage background;
-            background.Open("galagaback.png");
+            background.Open("galagabackart.png");
             background.Draw(0, 0);
             FEHImage logo;
             logo.Open("galagalogo2.png");
